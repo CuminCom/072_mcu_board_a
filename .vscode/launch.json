@@ -1,0 +1,48 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "DAPLink",
+            "type": "cortex-debug",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/072_mcu_board_a.elf",
+            "device": "STM32F103C8",
+            "svdFile": "${workspaceFolder}/STM32F103.svd",
+            "servertype": "openocd",
+            "searchDir": ["E:/Tools/xpack-openocd-0.12.0-7/openocd/scripts"],
+            "configFiles": ["interface/cmsis-dap.cfg", "target/stm32f1x.cfg"],
+            "openOCDLaunchCommands": ["adapter speed 1000"],
+            "runToEntryPoint": "main",
+            "preLaunchTask": "Build 072"
+        },
+        {
+            "name": "ST-Link",
+            "type": "cortex-debug",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/072_mcu_board_a.elf",
+            "device": "STM32F103C8",
+            "svdFile": "${workspaceFolder}/STM32F103.svd",
+            "servertype": "openocd",
+            "searchDir": ["E:/Tools/xpack-openocd-0.12.0-7/openocd/scripts"],
+            "configFiles": ["interface/stlink.cfg", "target/stm32f1x.cfg"],
+            "openOCDLaunchCommands": ["adapter speed 1000"],
+            "runToEntryPoint": "main",
+            "preLaunchTask": "Build 072"
+        },
+        {
+            "name": "J-Link",
+            "type": "cortex-debug",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/072_mcu_board_a.elf",
+            "device": "STM32F103C8",
+            "svdFile": "${workspaceFolder}/STM32F103.svd",
+            "servertype": "jlink",
+            "interface": "swd",
+            "runToEntryPoint": "main",
+            "preLaunchTask": "Build 072"
+        }
+    ]
+}

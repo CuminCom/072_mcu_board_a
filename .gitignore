@@ -1,0 +1,12 @@
+build/
+MXTmpFiles/
+/.cubemx-generate.txt
+*.log
+*.o
+*.d
+*.lst
+*.map
+*.elf
+*.hex
+*.bin
+*.exe

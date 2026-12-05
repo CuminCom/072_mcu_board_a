@@ -1,0 +1,22 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build 072",
+            "type": "process",
+            "command": "C:/Program Files/mingw64/bin/mingw32-make.exe",
+            "args": ["-j8"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Flash 072 (DAPLink, run)",
+            "type": "process",
+            "command": "C:/Program Files/mingw64/bin/mingw32-make.exe",
+            "args": ["flash"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"]
+        }
+    ]
+}

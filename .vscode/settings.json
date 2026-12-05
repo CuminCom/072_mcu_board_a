@@ -1,0 +1,8 @@
+{
+    "cortex-debug.armToolchainPath": "E:/Tools/14.3 rel1/bin",
+    "cortex-debug.gdbPath": "E:/Tools/14.3 rel1/bin/arm-none-eabi-gdb.exe",
+    "cortex-debug.openocdPath": "E:/Tools/xpack-openocd-0.12.0-7/bin/openocd.exe",
+    "cortex-debug.JLinkGDBServerPath": "C:/Program Files (x86)/SEGGER/JLink/JLinkGDBServerCL.exe",
+    "makefile.makePath": "C:/Program Files/mingw64/bin/mingw32-make.exe",
+    "makefile.makefilePath": "${workspaceFolder}/GNUmakefile"
+}
