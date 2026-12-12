@@ -1,5 +1,5 @@
 #include "oled_status.h"
-#include "i2c.h"
+#include "board_data.h"
 #include <string.h>
 
 enum { SSD1306_WIDTH = 128, PAGES = 8, OLED_RETRY_MS = 250 };
@@ -27,6 +27,7 @@ static const uint8_t glyphs[95][5] = {
     ['y' - ' '] = {0x0C,0x50,0x50,0x50,0x3C},
 };
 
+static I2C_HandleTypeDef *oled_i2c;             //指向一个I2C句柄结构体，用于管理和配置I2C外设的操作。
 static uint8_t address, dirty, next_page;
 static uint8_t probe_addr = 0x78;
 static uint32_t last_poll;
@@ -35,8 +36,8 @@ static char shown[LINK_LINES][LINK_TEXT];
 
 static bool send(uint8_t addr, uint8_t control, uint8_t *bytes, uint16_t len)
 {
-    if (__HAL_I2C_GET_FLAG(&hi2c1, I2C_FLAG_BUSY)) return false;
-    return HAL_I2C_Mem_Write(&hi2c1, addr, control, I2C_MEMADD_SIZE_8BIT, bytes, len, 8) == HAL_OK;
+    if (__HAL_I2C_GET_FLAG(oled_i2c, I2C_FLAG_BUSY)) return false;
+    return HAL_I2C_Mem_Write(oled_i2c, addr, control, I2C_MEMADD_SIZE_8BIT, bytes, len, 8) == HAL_OK;
 }
 
 static bool start(uint8_t addr)
@@ -59,7 +60,12 @@ static bool draw(uint8_t page, const char *text)
            send(address, 0x40, data, sizeof data);
 }
 
-void OledStatus_Poll(uint32_t now, const LinkState *state, bool online)
+void OledStatus_Init(I2C_HandleTypeDef *i2c)
+{
+    oled_i2c = i2c;
+}
+
+void OledStatus_Poll(uint32_t now)
 {
     if (now - last_poll < wait_ms) return;
     last_poll = now;
@@ -74,7 +80,8 @@ void OledStatus_Poll(uint32_t now, const LinkState *state, bool online)
     }
 
     char lines[LINK_LINES][LINK_TEXT];
-    Link_Format(state, online, lines);
+    BoardOutputs output = BoardData_ReadOutputs();
+    Link_Format(&output.state, output.online, lines);
     for (uint8_t i = 0; i < LINK_LINES; ++i) {
         if (strcmp(lines[i], shown[i]) != 0) dirty |= 1u << (i + 1u);
     }

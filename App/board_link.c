@@ -46,7 +46,14 @@ void Link_EncodeState(uint8_t f[LINK_STATE_SIZE], uint8_t seq, bool run, const L
     finish_frame(f, LINK_STATE_SIZE);
 }
 
-/* Keep any suffix that could start a frame after a corrupt/truncated one. */
+/**
+ * @brief 解析接收到的字节流，提取完整的帧
+ * @param rx 指向LinkParser结构体的指针
+ * @param b 接收到的字节
+ * @param head 帧头标志
+ * @param n 帧长度
+ * @return 如果成功解析出完整帧，则返回true；否则返回false
+ */
 static bool feed(LinkParser *rx, uint8_t b, uint8_t head, uint8_t n)
 {
     if (rx->used == 0 && b != head) return false;
@@ -65,10 +72,20 @@ static bool feed(LinkParser *rx, uint8_t b, uint8_t head, uint8_t n)
     return false;
 }
 
+
+/**
+ * @brief 解析接收到的ACK帧
+ * @param rx 指向LinkParser结构体的指针
+ * @param byte 接收到的字节
+ * @param seq 输出参数，返回解析出的序列号
+ * @param ready 输出参数，返回解析出的准备状态
+ * @return 如果成功解析出ACK帧，则返回true；否则返回false
+ */
 bool Link_FeedAck(LinkParser *rx, uint8_t byte, uint8_t *seq, bool *ready)
 {
+    /* ACK帧未收完整，或准备状态无效时，直接拒绝。 */
     if (!feed(rx, byte, LINK_ACK_HEAD, LINK_ACK_SIZE) || rx->bytes[3] > 1u) return false;
-    *seq = rx->bytes[2];
+    *seq = rx->bytes[2];                //
     *ready = rx->bytes[3] != 0;
     return true;
 }

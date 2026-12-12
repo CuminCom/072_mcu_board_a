@@ -98,7 +98,7 @@ int main(void)
   MX_TIM3_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  BoardHW_Init();
+  BoardHW_Init(&hadc1, &htim3, &huart1, &hi2c1);
 
   /* USER CODE END 2 */
 

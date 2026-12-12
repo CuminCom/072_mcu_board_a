@@ -1,4 +1,4 @@
-#include "board_a.h"
+#include "board_data.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -288,13 +288,57 @@ static void test_parser(void)
     assert(!b.synced && !b.online);
 }
 
+static void test_data_bus(void)
+{
+    BoardInputs input = BoardData_ReadInputs();
+    assert(input.pressed_keys == 0 && input.joy == JOY_CENTER);
+
+    input = (BoardInputs){ .pressed_keys = 2, .joy = JOY_X_POS };
+    BoardData_WriteInputs(&input);
+    input.pressed_keys = 4;
+    input.joy = JOY_Y_NEG;
+    BoardInputs sample = BoardData_ReadInputs();
+    assert(sample.pressed_keys == 2 && sample.joy == JOY_X_POS);
+    BoardData_WriteInputs(&input);
+    sample = BoardData_ReadInputs();
+    assert(sample.pressed_keys == 4 && sample.joy == JOY_Y_NEG);
+
+    BoardOutputs output = {
+        .state = { .joystick = 1, .servo = 1, .angle = 123 },
+        .online = true,
+        .duty = { 0, 0 }
+    };
+    BoardData_WriteOutputs(&output);
+    BoardOutputs snapshot = BoardData_ReadOutputs();
+    assert(snapshot.online && snapshot.state.angle == 123);
+    assert(snapshot.state.joystick && snapshot.state.servo);
+    snapshot.state.angle = 12;
+    assert(BoardData_ReadOutputs().state.angle == 123); /* No shared alias. */
+
+    output = (BoardOutputs){ .state = { .gear = 2, .angle = 90 },
+                             .online = true, .duty = { 23, 45 } };
+    BoardData_WriteOutputs(&output);
+    snapshot = BoardData_ReadOutputs();
+    assert(snapshot.online && snapshot.state.gear == 2 && snapshot.state.angle == 90);
+    assert(snapshot.duty[0] == 23 && snapshot.duty[1] == 45);
+
+    output = (BoardOutputs){ .state = Link_Initial() };
+    BoardData_WriteOutputs(&output);
+    snapshot = BoardData_ReadOutputs();
+    assert(!snapshot.online && !snapshot.duty[0] && !snapshot.duty[1]);
+    check_initial(&snapshot.state);
+    sample = BoardData_ReadInputs();
+    assert(sample.pressed_keys == 4 && sample.joy == JOY_Y_NEG); /* Other node untouched. */
+}
+
 int main(void)
 {
+    test_data_bus();
     test_lights();
     test_joystick();
     test_servo();
     test_reconnect();
     test_parser();
-    puts("072: K1 LED, joystick LED, both servo modes, parser and reset tests passed");
+    puts("072: static data bus, K1 LED, joystick LED, both servo modes, parser and reset tests passed");
     return 0;
 }

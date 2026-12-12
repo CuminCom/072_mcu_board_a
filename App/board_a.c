@@ -3,6 +3,11 @@
 enum { KEY_DEBOUNCE_MS = 30, KEY_LONG_MS = 1000, SCAN_MS = 2000, JOG_MS_PER_DEG = 10 };
 enum { KEY_NONE, KEY_SHORT, KEY_LONG };
 
+/**
+ * @brief 重置板卡A的控制信息
+ * @param c 指向BoardControl结构体的指针
+ * @param now 当前时间戳
+ */
 static void reset_control(BoardControl *c, uint32_t now)
 {
     *c = (BoardControl){ .state = Link_Initial(), .idle_at = now, .led_at = now, .motion_at = now };
@@ -22,13 +27,19 @@ static void go_offline(BoardA *a, uint32_t now)
     reset_control(&a->control, now);
 }
 
+/**
+ * @brief 处理接收到的字节
+ * @param a 指向BoardA结构体的指针
+ * @param now 当前时间戳
+ * @param byte 接收到的字节
+ */
 void BoardA_RxByte(BoardA *a, uint32_t now, uint8_t byte)
 {
-    uint8_t seq;
-    bool ready;
+    uint8_t seq;        // 序列号
+    bool ready;         // 准备状态
     if (!Link_FeedAck(&a->rx, byte, &seq, &ready) || !a->pending ||
         seq != (uint8_t)(a->next_seq - 1u) || now - a->sent_at >= 2u * LINK_PERIOD_MS) return;
-    a->pending = false; /* A duplicate reply cannot extend the timeout. */
+    a->pending = false; // 收到ACK后，标记为不再等待
     if (!ready || (a->online && now - a->last_ack >= LINK_TIMEOUT_MS)) {
         go_offline(a, now);
         return;
