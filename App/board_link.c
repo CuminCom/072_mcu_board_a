@@ -3,11 +3,21 @@
 
 enum { RUN_FLAG = 0x20 };
 
+/**
+ * @brief 初始化链接状态
+ * @return 返回一个初始化的LinkState结构体，角度设置为90度
+ */
 LinkState Link_Initial(void)
 {
     return (LinkState){ .angle = 90 };
 }
 
+/**
+ * @brief 计算CRC16校验码
+ * @param bytes 指向要计算CRC的字节数组
+ * @param count 字节数组的长度
+ * @return 返回计算得到的CRC16校验码
+ */
 static uint16_t crc16(const uint8_t *bytes, uint8_t count)
 {
     uint16_t crc = 0xFFFF;
@@ -21,6 +31,11 @@ static uint16_t crc16(const uint8_t *bytes, uint8_t count)
     return crc;
 }
 
+/**
+ * @brief 完成帧的编码，计算CRC并添加尾部标志
+ * @param f 指向帧缓冲区的指针
+ * @param n 帧长度
+ */
 static void finish_frame(uint8_t *f, uint8_t n)
 {
     uint16_t crc = crc16(f, n - 3u);
@@ -29,6 +44,13 @@ static void finish_frame(uint8_t *f, uint8_t n)
     f[n - 1u] = LINK_TAIL;
 }
 
+/**
+ * @brief 编码链接状态为字节流
+ * @param f 输出字节流缓冲区
+ * @param seq 序列号
+ * @param run 运行状态标志
+ * @param s 指向LinkState结构体的指针，表示要编码的链接状态
+ */
 void Link_EncodeState(uint8_t f[LINK_STATE_SIZE], uint8_t seq, bool run, const LinkState *s)
 {
     LinkState initial = Link_Initial();
@@ -85,8 +107,8 @@ bool Link_FeedAck(LinkParser *rx, uint8_t byte, uint8_t *seq, bool *ready)
 {
     /* ACK帧未收完整，或准备状态无效时，直接拒绝。 */
     if (!feed(rx, byte, LINK_ACK_HEAD, LINK_ACK_SIZE) || rx->bytes[3] > 1u) return false;
-    *seq = rx->bytes[2];                //
-    *ready = rx->bytes[3] != 0;
+    *seq = rx->bytes[2];                // 返回解析出的序列号
+    *ready = rx->bytes[3] != 0;         // 返回解析出的准备状态
     return true;
 }
 
@@ -133,6 +155,12 @@ bool Link_PeerByte(LinkPeer *peer, uint32_t now, uint8_t byte, uint8_t ack[LINK_
     return true;
 }
 
+/**
+ * @brief 格式化链接状态为文本行
+ * @param s 指向LinkState结构体的指针，表示要格式化的链接状态
+ * @param online 在线状态标志
+ * @param lines 输出参数，返回格式化后的文本行数组
+ */
 void Link_Format(const LinkState *s, bool online, char lines[LINK_LINES][LINK_TEXT])
 {
     memset(lines, 0, LINK_LINES * LINK_TEXT);

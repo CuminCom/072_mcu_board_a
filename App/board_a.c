@@ -19,6 +19,11 @@ void BoardA_Init(BoardA *a, uint32_t now)
     reset_control(&a->control, now);
 }
 
+/**
+ * @brief 将板卡A设置为离线状态
+ * @param a 指向BoardA结构体的指针
+ * @param now 当前时间戳
+ */
 static void go_offline(BoardA *a, uint32_t now)
 {
     a->online = false;
@@ -54,13 +59,25 @@ void BoardA_MakeFrame(const BoardA *a, uint8_t frame[LINK_STATE_SIZE])
     Link_EncodeState(frame, a->next_seq, a->online, &a->control.state);
 }
 
+/**
+ * @brief 标记板卡A已发送数据
+ * @param a 指向BoardA结构体的指针
+ * @param now 当前时间戳
+ */
 void BoardA_MarkSent(BoardA *a, uint32_t now)
 {
     a->next_seq++;
     a->sent_at = now;
     a->pending = true;
 }
-
+/**
+ * @brief 处理按钮事件
+ * @param b 指向Button结构体的指针
+ * @param down 按钮是否被按下
+ * @param now 当前时间戳
+ * @param long_enabled 是否启用长按功能
+ * @return 按钮事件类型
+ */
 static uint8_t button_event(Button *b, bool down, uint32_t now, bool long_enabled)
 {
     if (b->raw != down) {
@@ -115,6 +132,12 @@ static void step_servo(BoardControl *c)
     else s->angle = s->angle > 170 ? 180 : (uint8_t)(s->angle + 10);
 }
 
+/**
+    * @brief 更新板卡A的按键状态
+    * @param c 指向BoardControl结构体的指针
+    * @param now 当前时间戳
+    * @param raw 按键原始状态
+ */
 static void keys_update(BoardControl *c, uint32_t now, uint8_t raw)
 {
     if (!c->keys_armed) {
@@ -151,6 +174,12 @@ static void keys_update(BoardControl *c, uint32_t now, uint8_t raw)
     }
 }
 
+/**
+ * @brief 更新板卡A的操纵杆状态
+ * @param c 指向BoardControl结构体的指针
+ * @param now 当前时间戳
+ * @param dir 当前操纵杆方向
+ */
 static void joystick_update(BoardControl *c, uint32_t now, JoyDir dir)
 {
     LinkState *s = &c->state;
@@ -185,6 +214,11 @@ static void joystick_update(BoardControl *c, uint32_t now, JoyDir dir)
     }
 }
 
+/**
+ * @brief 更新板卡A的扫描状态
+ * @param c 指向BoardControl结构体的指针
+ * @param now 当前时间戳
+ */
 static void scan_update(BoardControl *c, uint32_t now)
 {
     if (!c->scanning) return;
@@ -207,6 +241,11 @@ static void scan_update(BoardControl *c, uint32_t now)
     c->state.angle = (uint8_t)((phase * 180u + 500u) / 1000u);
 }
 
+/**
+ * @brief 更新板卡A的灯光状态
+ * @param c 指向BoardControl结构体的指针
+ * @param now 当前时间戳
+ */
 static void lights_update(BoardControl *c, uint32_t now)
 {
     static const uint16_t periods[] = {0, 500, 1000, 2000};
@@ -237,6 +276,13 @@ static void lights_update(BoardControl *c, uint32_t now)
     s->d4 = duty[3];
 }
 
+/**
+ * @brief 更新板卡A的状态
+ * @param a 指向BoardA结构体的指针
+ * @param now 当前时间戳
+ * @param raw 按键原始状态
+ * @param joy 当前操纵杆方向
+ */
 void BoardA_Tick(BoardA *a, uint32_t now, uint8_t raw, JoyDir joy)
 {
     if (!a->online) return;

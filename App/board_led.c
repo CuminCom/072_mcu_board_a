@@ -11,6 +11,10 @@ void BoardLed_Init(TIM_HandleTypeDef *timer)
         HAL_TIM_PWM_Start(led_timer, TIM_CHANNEL_2) != HAL_OK) Error_Handler();
 }
 
+/**
+ * @brief 应用板卡A的灯光状态
+ * @note 该函数从板卡数据模块读取最新的输出状态，并将其应用到LED灯光上。
+ */
 void BoardLed_Apply(void)
 {
     BoardOutputs output = BoardData_ReadOutputs();

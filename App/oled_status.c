@@ -30,22 +30,38 @@ static const uint8_t glyphs[95][5] = {
 static I2C_HandleTypeDef *oled_i2c;             //指向一个I2C句柄结构体，用于管理和配置I2C外设的操作。
 static uint8_t address, dirty, next_page;
 static uint8_t probe_addr = 0x78;
+static bool display_on;
 static uint32_t last_poll;
 static uint16_t wait_ms = 80;
 static char shown[LINK_LINES][LINK_TEXT];
 
 static bool send(uint8_t addr, uint8_t control, uint8_t *bytes, uint16_t len)
 {
-    if (__HAL_I2C_GET_FLAG(oled_i2c, I2C_FLAG_BUSY)) return false;
+    /*
+     * Let HAL handle the bus state.  On STM32F1 the BUSY flag can linger
+     * briefly after a transfer; rejecting the next command makes every
+     * page refresh fail even though the bus is usable.
+     */
     return HAL_I2C_Mem_Write(oled_i2c, addr, control, I2C_MEMADD_SIZE_8BIT, bytes, len, 8) == HAL_OK;
 }
 
+/**
+ * @brief 初始化OLED显示屏
+ * @param addr OLED的I2C地址
+ * @return 如果初始化成功返回true，否则返回false
+ */
 static bool start(uint8_t addr)
 {
     uint8_t init[] = {0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0, 0x40, 0x8D, 0x14,
                       0x20, 0x02, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x8F, 0xD9, 0xF1,
-                      0xDB, 0x40, 0xA4, 0xA6, 0xAF};
+                      0xDB, 0x40, 0xA4, 0xA6};
     return send(addr, 0x00, init, sizeof init);
+}
+
+static bool set_display(bool on)
+{
+    uint8_t command = on ? 0xAF : 0xAE;
+    return send(address, 0x00, &command, 1);
 }
 
 static bool draw(uint8_t page, const char *text)
@@ -63,8 +79,21 @@ static bool draw(uint8_t page, const char *text)
 void OledStatus_Init(I2C_HandleTypeDef *i2c)
 {
     oled_i2c = i2c;
+    address = 0;
+    dirty = 0;
+    next_page = 0;
+    probe_addr = 0x78;
+    display_on = false;
+    last_poll = 0;
+    wait_ms = 80;
+    memset(shown, 0, sizeof shown);
 }
 
+/**
+ * @brief OLED状态轮询函数
+ * @param now 当前时间戳
+ * @note 该函数应定期调用，以更新OLED显示的状态信息。
+ */
 void OledStatus_Poll(uint32_t now)
 {
     if (now - last_poll < wait_ms) return;
@@ -77,6 +106,7 @@ void OledStatus_Poll(uint32_t now)
             return;
         }
         dirty = 0xFF;
+        display_on = false;
     }
 
     char lines[LINK_LINES][LINK_TEXT];
@@ -98,6 +128,21 @@ void OledStatus_Poll(uint32_t now)
         if (page > 0 && page < 7) strcpy(shown[page - 1u], text);
         dirty &= (uint8_t)~(1u << page);
         next_page = (page + 1u) % PAGES;
+    }
+
+    /*
+     * Keep the panel blank while the first complete frame is transferred.
+     * SSD1306 GDDRAM is not guaranteed to be zero after power-up; enabling
+     * the panel before all eight pages are written produces random pixels and
+     * a visible flashing/garbled screen.
+     */
+    if (!display_on && dirty == 0) {
+        if (!set_display(true)) {
+            address = 0;
+            wait_ms = OLED_RETRY_MS;
+            return;
+        }
+        display_on = true;
     }
     wait_ms = 5;
 }

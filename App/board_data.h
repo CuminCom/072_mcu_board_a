@@ -3,6 +3,11 @@
 
 #include "board_a.h"
 
+/**
+ * @brief 结构体，表示板卡A的输入信息
+ * @param pressed_keys 按下的按键状态
+ * @param joy 操纵杆方向
+ */
 typedef struct {
     uint8_t pressed_keys;
     JoyDir joy;
@@ -20,7 +25,6 @@ typedef struct {
     uint8_t duty[2]; /* D1/D2, percent */
 } BoardOutputs;
 
-/* Latest-value snapshots. Call only from the foreground, not from an ISR. */
 void BoardData_WriteInputs(const BoardInputs *sample);
 BoardInputs BoardData_ReadInputs(void);
 void BoardData_WriteOutputs(const BoardOutputs *sample);

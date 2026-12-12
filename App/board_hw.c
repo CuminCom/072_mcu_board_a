@@ -91,6 +91,7 @@ void BoardHW_Poll(void)
     bool was_online = app.online;
     receive(now);
     BoardInput_Poll(now);
+    //如果当前时间戳与上次更新时间不同，则更新板卡A状态并发布输出
     if (now != last_update) {
         last_update = now;
         BoardInput_Publish();
@@ -99,9 +100,11 @@ void BoardHW_Poll(void)
         publish_outputs();
         BoardLed_Apply();
     } else if (was_online != app.online) {
-        /* An ACK can change the link state between two control ticks. */
+        //否则如果板卡A的在线状态发生变化，则发布输出
         publish_outputs();
     }
+
+    //如果距离上次发送数据超过LINK_PERIOD_MS，并且UART处于就绪状态，则发送数据
     if (now - last_send >= LINK_PERIOD_MS && link_uart->gState == HAL_UART_STATE_READY) {
         BoardOutputs output = BoardData_ReadOutputs();
         Link_EncodeState(tx_frame, app.next_seq, output.online, &output.state);

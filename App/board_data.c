@@ -63,11 +63,19 @@ static void read_node(BoardTopic topic, void *snapshot)
     if (node != NULL) memcpy(snapshot, node->payload, node->size);
 }
 
+/**
+ * @brief 写入输入状态到板卡数据模块
+ * @param sample 指向BoardInputs结构体的指针
+ */
 void BoardData_WriteInputs(const BoardInputs *sample)
 {
     write_node(INPUTS, sample);
 }
 
+/**
+ * @brief 读取输入状态从板卡数据模块
+ * @return 返回最新的BoardInputs结构体快照
+ */
 BoardInputs BoardData_ReadInputs(void)
 {
     BoardInputs snapshot = {0};
@@ -84,6 +92,10 @@ void BoardData_WriteOutputs(const BoardOutputs *sample)
     write_node(OUTPUTS, sample);
 }
 
+/**
+ * @brief 读取输出状态从板卡数据模块
+ * @return 返回最新的BoardOutputs结构体快照
+ */
 BoardOutputs BoardData_ReadOutputs(void)
 {
     BoardOutputs snapshot = {0};
